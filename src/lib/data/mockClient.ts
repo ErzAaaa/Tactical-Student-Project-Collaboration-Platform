@@ -20,7 +20,7 @@ import {
   SEED_USERS,
 } from "./seed";
 
-const STORAGE_KEY = "tactical_collab_demo_v1";
+const STORAGE_KEY = "showup_demo_v1";
 
 interface MockStore {
   currentUserId: string;

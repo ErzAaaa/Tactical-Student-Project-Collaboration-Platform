@@ -1,6 +1,6 @@
 # PRD: Frontend Alur Inti (25–27 Nov 2026)
 
-**Proyek:** Tactical Student Project Collaboration Platform (STACK 2026, fase Semifinal)
+**Proyek:** ShowUp (STACK 2026, fase Semifinal)
 
 **Pemilik:** Difvo (programming dan desain) · **Rekan:** Jenar (data dan backend), Adit (naskah video)
 

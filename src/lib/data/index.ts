@@ -1,9 +1,13 @@
 import type { DataClient } from "./client";
 import { MockDataClient } from "./mockClient";
 import { SupabaseDataClient } from "./supabaseClient";
+import { APP_MODE, DATA_SOURCE } from "@/lib/config";
 
-const source =
-  process.env.NEXT_PUBLIC_DATA_SOURCE === "supabase" ? "supabase" : "mock";
+if (APP_MODE === "production" && DATA_SOURCE === "mock") {
+  throw new Error(
+    "Invalid configuration: production mode cannot use mock data. Set NEXT_PUBLIC_DATA_SOURCE=supabase."
+  );
+}
 
 export const dataClient: DataClient =
-  source === "supabase" ? new SupabaseDataClient() : new MockDataClient();
+  DATA_SOURCE === "supabase" ? new SupabaseDataClient() : new MockDataClient();

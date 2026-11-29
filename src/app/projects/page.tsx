@@ -65,7 +65,7 @@ export default function ProjectsPage() {
             Student Projects
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Browse open tactical projects by role, skill, and weekly commitment.
+            Browse open projects by role, skill, and weekly commitment.
           </p>
         </div>
         <Link href="/projects/new">

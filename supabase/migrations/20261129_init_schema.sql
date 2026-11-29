@@ -1,4 +1,4 @@
--- Tactical Student Project Collaboration Platform
+-- ShowUp
 -- Initial Schema, RLS Policies, Auth Trigger, and Reliability RPC
 
 create extension if not exists pgcrypto;

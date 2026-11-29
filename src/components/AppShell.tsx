@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { dataClient } from "@/lib/data";
 import { signInWithGitHub, signOut } from "@/lib/auth-actions";
+import { APP_MODE, APP_NAME, APP_TAGLINE } from "@/lib/config";
 import { useDemo } from "./DemoContext";
 import { useToast } from "./ui/Toast";
 import { Button, cn } from "./ui/primitives";
@@ -24,6 +25,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     useDemo();
   const { showToast } = useToast();
   const isMock = dataClient.mode === "mock";
+  const isDemoMode = APP_MODE === "demo";
+  const reportEmail =
+    process.env.NEXT_PUBLIC_REPORT_PROBLEM_EMAIL || "support@example.com";
 
   const handleReset = async () => {
     await resetDemo();
@@ -49,20 +53,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      {/* Permanent Honesty Ribbon (PRD Section 7) */}
-      <div className="bg-slate-900 px-4 py-1.5 text-center text-xs font-medium text-slate-100">
-        <span className="inline-flex items-center gap-2">
-          <span
-            className={cn(
-              "inline-block h-2 w-2 rounded-full",
-              isMock ? "bg-amber-400" : "bg-emerald-400"
-            )}
-          />
-          {isMock
-            ? "Demo build · synthetic data · Reliability scores & auto-close timers are simulated"
-            : "Live backend · Supabase + GitHub OAuth"}
-        </span>
-      </div>
+      {isDemoMode ? (
+        <div className="bg-slate-900 px-4 py-1.5 text-center text-xs font-medium text-slate-100">
+          <span className="inline-flex items-center gap-2">
+            <span className="inline-block h-2 w-2 rounded-full bg-amber-400" />
+            Demo build · synthetic data · Reliability scores &amp; auto-close timers are simulated
+          </span>
+        </div>
+      ) : null}
 
       {/* Main Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
@@ -73,9 +71,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="flex items-center gap-2 text-base font-bold tracking-tight text-slate-900"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-700 text-sm font-bold text-white">
-                T
+                S
               </span>
-              <span>TeamForge</span>
+              <span>{APP_NAME}</span>
             </Link>
 
             <nav className="flex items-center gap-1" aria-label="Main navigation">
@@ -108,7 +106,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Auth / Demo User Switcher */}
           <div className="flex flex-wrap items-center gap-2">
-            {isMock ? (
+            {isDemoMode && isMock ? (
               <>
                 <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900">
                   <Users className="h-3.5 w-3.5" aria-hidden="true" />
@@ -146,6 +144,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <span className="hidden sm:inline">Reset demo data</span>
                 </Button>
               </>
+            ) : !isDemoMode ? (
+              <>
+                <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-800">
+                  Beta
+                </span>
+                {loadingUser ? (
+                  <span className="text-xs text-slate-500">Checking session...</span>
+                ) : currentUser ? (
+                  <>
+                    <span className="text-xs font-medium text-slate-700">
+                      {currentUser.name}
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void signOut()}
+                    >
+                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                      Sign out
+                    </Button>
+                  </>
+                ) : (
+                  <Button size="sm" onClick={() => void handleSignIn()}>
+                    <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                    Sign in with GitHub
+                  </Button>
+                )}
+              </>
             ) : loadingUser ? (
               <span className="text-xs text-slate-500">Checking session...</span>
             ) : currentUser ? (
@@ -175,6 +201,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
         {children}
       </main>
+      {!isDemoMode ? (
+        <footer className="border-t border-slate-200 bg-white px-4 py-4 text-xs text-slate-600">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+            <span>{APP_NAME} · {APP_TAGLINE}</span>
+            <nav className="flex items-center gap-4" aria-label="Footer">
+              <Link className="hover:text-slate-900" href="/privacy">Privacy</Link>
+              <Link className="hover:text-slate-900" href="/terms">Terms</Link>
+              <a
+                className="hover:text-slate-900"
+                href={`mailto:${reportEmail}?subject=${encodeURIComponent(`${APP_NAME} - Report a problem`)}`}
+              >
+                Report a problem
+              </a>
+            </nav>
+          </div>
+        </footer>
+      ) : null}
     </div>
   );
 }
