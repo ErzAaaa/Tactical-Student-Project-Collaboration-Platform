@@ -4,7 +4,9 @@ export type ApplicationStatus =
   | 'pending'
   | 'shortlisted'
   | 'accepted'
+  | 'declined'
   | 'rejected'
+  | 'expired'
   | 'withdrawn';
 
 export type ReliabilityTier =

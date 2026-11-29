@@ -59,38 +59,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: project, error: projectError } = await supabase
-    .from('projects')
-    .select('creator_id, status')
-    .eq('id', body.project_id)
-    .single();
+  const { data, error } = await supabase.rpc('create_application', {
+    role_id: body.project_id,
+    pitch: body.cover_letter.trim(),
+  });
 
-  if (projectError || !project) {
-    return NextResponse.json({ error: 'Proyek tidak ditemukan.' }, { status: 404 });
-  }
-  if (project.creator_id === user.id) {
-    return NextResponse.json({ error: 'Anda tidak dapat melamar proyek sendiri.' }, { status: 403 });
-  }
-  if (project.status !== 'open') {
-    return NextResponse.json({ error: 'Proyek ini tidak sedang menerima lamaran.' }, { status: 409 });
-  }
-
-  const { data, error } = await supabase
-    .from('applications')
-    .insert({
-      project_id: body.project_id,
-      applicant_id: user.id,
-      cover_letter: body.cover_letter.trim(),
-      github_repo_link: body.github_repo_link ?? null,
-    })
-    .select('*')
-    .single();
-
-  if (error?.code === '23505') {
-    return NextResponse.json({ error: 'Anda sudah pernah melamar proyek ini.' }, { status: 409 });
-  }
   if (error) {
-    return NextResponse.json({ error: 'Gagal mengirim lamaran.' }, { status: 500 });
+    if (error.message.includes('Duplicate') || error.message.includes('UNIQUE')) {
+      return NextResponse.json({ error: 'Anda sudah pernah melamar proyek ini.' }, { status: 409 });
+    }
+    return NextResponse.json({ error: 'Gagal mengirim lamaran.' }, { status: 400 });
   }
 
   return NextResponse.json({ data }, { status: 201 });

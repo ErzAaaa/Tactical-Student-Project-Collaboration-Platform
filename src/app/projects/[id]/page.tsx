@@ -16,6 +16,7 @@ import type { ProjectWithCreator, Role } from "@/lib/types";
 import { useDemo } from "@/components/DemoContext";
 import { signInWithGitHub } from "@/lib/auth-actions";
 import { ApplyModal } from "@/components/ApplyModal";
+import { APP_MODE } from "@/lib/config";
 import {
   Button,
   Card,
@@ -266,12 +267,14 @@ export default function ProjectDetailPage() {
                   {reliabilityText}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-600">Response rate</span>
-                <span className="font-medium text-slate-900">
-                  {project.creator.responseRate}%
-                </span>
-              </div>
+              {APP_MODE === "demo" ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-600">Response rate</span>
+                  <span className="font-medium text-slate-900">
+                    {project.creator.responseRate}%
+                  </span>
+                </div>
+              ) : null}
             </div>
           </Card>
         </div>

@@ -22,6 +22,7 @@ import type {
   ProjectStatus as DbProjectStatus,
 } from "@/types/database";
 import type { DataClient } from "./client";
+import { APP_MODE } from "@/lib/config";
 
 type DbProjectListItem = DbProject & {
   creator?: Partial<DbProfile> | null;
@@ -82,7 +83,9 @@ function mapProjectStatus(status: DbProjectStatus): ProjectStatus {
 }
 
 function mapApplicationStatus(status: DbApplicationStatus): ApplicationStatus {
-  if (status === "rejected") return "declined";
+  if (status === "rejected" || status === "declined") return "declined";
+  if (status === "expired") return "expired";
+  if (status === "withdrawn") return "withdrawn";
   return status;
 }
 
@@ -108,13 +111,16 @@ function mapProfile(db: Partial<DbProfile>): Profile {
     name: db.full_name || db.github_username || "Student User",
     faculty: db.role_title || "Student Collaborator",
     githubUsername: db.github_username ?? undefined,
-    reliability: {
-      score: typeof db.reliability_score === "number" ? db.reliability_score : null,
-      commitmentsCount: commitments,
-      completionRate:
-        commitments > 0 ? Math.round((completed / commitments) * 100) : null,
-    },
-    responseRate: 100,
+    reliability:
+      APP_MODE === "production"
+        ? { score: null, commitmentsCount: 0, completionRate: null }
+        : {
+            score: typeof db.reliability_score === "number" ? db.reliability_score : null,
+            commitmentsCount: commitments,
+            completionRate:
+              commitments > 0 ? Math.round((completed / commitments) * 100) : null,
+          },
+    responseRate: APP_MODE === "production" ? 0 : 100,
     powItems,
     demoRoleLabel: db.full_name || "Account",
   };
