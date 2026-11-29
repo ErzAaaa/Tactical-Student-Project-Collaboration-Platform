@@ -44,7 +44,7 @@ export async function PATCH(request: Request) {
   }
 
   const updates: Record<string, unknown> = {};
-  for (const field of ['full_name', 'role_title', 'bio'] as const) {
+  for (const field of ['full_name', 'role_title', 'bio', 'institution', 'faculty'] as const) {
     if (field in body) {
       if (body[field] !== null && typeof body[field] !== 'string') {
         return NextResponse.json({ error: `Kolom ${field} harus berupa teks.` }, { status: 400 });
@@ -56,6 +56,40 @@ export async function PATCH(request: Request) {
   if ('skills' in body) {
     if (!Array.isArray(body.skills) || !body.skills.every((skill) => typeof skill === 'string')) {
       return NextResponse.json({ error: 'Kolom skills harus berupa daftar teks.' }, { status: 400 });
+    }
+
+    if ('privacy_consent' in body) {
+      if (body.privacy_consent !== true) {
+        return NextResponse.json({ error: 'Privacy consent is required.' }, { status: 400 });
+      }
+      updates.privacy_consent_at = new Date().toISOString();
+    }
+
+    if ('onboarding_completed' in body) {
+      if (
+        typeof body.onboarding_completed !== 'boolean' ||
+        body.onboarding_completed !== true
+      ) {
+        return NextResponse.json({ error: 'Invalid onboarding state.' }, { status: 400 });
+      }
+      updates.onboarding_completed = true;
+    }
+
+    if (updates.onboarding_completed === true) {
+      if (
+        typeof updates.full_name !== 'string' ||
+        updates.full_name.trim().length === 0 ||
+        typeof updates.institution !== 'string' ||
+        updates.institution.trim().length === 0 ||
+        typeof updates.faculty !== 'string' ||
+        updates.faculty.trim().length === 0 ||
+        updates.privacy_consent_at === undefined
+      ) {
+        return NextResponse.json(
+          { error: 'Name, institution, faculty, and privacy consent are required.' },
+          { status: 400 }
+        );
+      }
     }
     updates.skills = body.skills;
   }
