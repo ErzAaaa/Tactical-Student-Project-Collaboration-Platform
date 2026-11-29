@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -10,11 +10,13 @@ import {
   Github,
   LogOut,
   RotateCcw,
+  Trash2,
   Users,
 } from "lucide-react";
 import { dataClient } from "@/lib/data";
 import { signInWithGitHub, signOut } from "@/lib/auth-actions";
 import { useDemo } from "./DemoContext";
+import { Dialog } from "./ui/Dialog";
 import { useToast } from "./ui/Toast";
 import { Button, cn } from "./ui/primitives";
 
@@ -23,6 +25,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { currentUser, demoUsers, loadingUser, switchUser, resetDemo } =
     useDemo();
   const { showToast } = useToast();
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const isMock = dataClient.mode === "mock";
 
   const handleReset = async () => {
@@ -38,6 +42,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         err instanceof Error ? err.message : "Failed to start GitHub sign-in.",
         "error"
       );
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeletingAccount(true);
+    try {
+      const response = await fetch("/api/me", { method: "DELETE" });
+      const result = (await response.json().catch(() => ({}))) as {
+        data?: { message?: string };
+        error?: string;
+      };
+
+      if (!response.ok) {
+        throw new Error(result.error || `Account deletion failed (${response.status}).`);
+      }
+
+      showToast(
+        result.data?.message || "Akun berhasil dihapus secara permanen",
+        "success"
+      );
+      window.setTimeout(() => {
+        window.location.href = "/";
+      }, 1000);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Gagal menghapus akun.",
+        "error"
+      );
+      setDeletingAccount(false);
     }
   };
 
@@ -161,6 +194,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   Sign out
                 </Button>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => setDeleteDialogOpen(true)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Hapus Akun
+                </Button>
               </>
             ) : (
               <Button size="sm" onClick={() => void handleSignIn()}>
@@ -175,6 +216,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
         {children}
       </main>
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={() => {
+          if (!deletingAccount) setDeleteDialogOpen(false);
+        }}
+        title="Danger Zone / Hapus Akun"
+        description="Penghapusan ini bersifat permanen dan tidak dapat dibatalkan."
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-700">
+            Profil, proyek yang Anda buat, dan seluruh riwayat lamaran Anda
+            akan dihapus secara permanen.
+          </p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setDeleteDialogOpen(false)}
+              disabled={deletingAccount}
+            >
+              Batal
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => void handleDeleteAccount()}
+              disabled={deletingAccount}
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {deletingAccount ? "Menghapus akun..." : "Hapus Akun"}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }

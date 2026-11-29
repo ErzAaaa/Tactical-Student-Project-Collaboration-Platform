@@ -1,5 +1,51 @@
 import { NextResponse } from 'next/server';
+import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
+
+export async function DELETE() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceRoleKey) {
+    return NextResponse.json(
+      { error: 'Penghapusan akun belum dikonfigurasi di server.' },
+      { status: 500 }
+    );
+  }
+
+  const supabaseAdmin = createSupabaseAdminClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user.id);
+
+  if (deleteError) {
+    return NextResponse.json(
+      { error: `Gagal menghapus akun: ${deleteError.message}` },
+      { status: 500 }
+    );
+  }
+
+  const { error: signOutError } = await supabase.auth.signOut();
+  if (signOutError) {
+    return NextResponse.json(
+      { error: `Akun telah dihapus, tetapi sesi gagal dibersihkan: ${signOutError.message}` },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({
+    data: { message: 'Akun berhasil dihapus secara permanen' },
+  });
+}
 
 export async function GET() {
   const supabase = await createClient();
