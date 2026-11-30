@@ -44,7 +44,15 @@ export async function POST() {
       topics?: string[];
     }>;
     const rows = repos
-      .filter((repo) => typeof repo.html_url === "string")
+      .filter((repo) => {
+        if (typeof repo.html_url !== "string") return false;
+        try {
+          const url = new URL(repo.html_url);
+          return url.protocol === "https:" && url.hostname === "github.com";
+        } catch {
+          return false;
+        }
+      })
       .map((repo) => ({
         owner_id: user.id,
         kind: "github",

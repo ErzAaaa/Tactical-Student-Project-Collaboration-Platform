@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import type { ApplicationStatus } from '@/types/database';
+import { decideApplicationSchema } from '@/lib/validation';
 
 type RouteContext = { params: Promise<{ id: string }> };
 type CreatorDecision = Extract<ApplicationStatus, 'shortlisted' | 'accepted' | 'rejected'>;
@@ -18,23 +19,21 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: 'Silakan masuk terlebih dahulu.' }, { status: 401 });
   }
 
-  let body: { status?: unknown; rejection_reason?: unknown };
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'Body JSON tidak valid.' }, { status: 400 });
   }
-  if (typeof body.status !== 'string' || !decisionStatuses.includes(body.status as CreatorDecision)) {
+  const parsed = decideApplicationSchema.safeParse(body);
+  if (!parsed.success) {
     return NextResponse.json({ error: 'Status lamaran tidak valid.' }, { status: 400 });
   }
-  if (
-    body.rejection_reason !== undefined &&
-    body.rejection_reason !== null &&
-    typeof body.rejection_reason !== 'string'
-  ) {
-    return NextResponse.json({ error: 'rejection_reason harus berupa teks.' }, { status: 400 });
+  const values = parsed.data;
+  if (!decisionStatuses.includes(values.status as CreatorDecision)) {
+    return NextResponse.json({ error: 'Status lamaran tidak valid.' }, { status: 400 });
   }
-  const status = body.status as CreatorDecision;
+  const status = values.status as CreatorDecision;
 
   const action =
     status === 'shortlisted'
@@ -46,13 +45,13 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     application_id: id,
     action,
     template:
-      action === 'decline' && typeof body.rejection_reason === 'string'
-        ? body.rejection_reason.trim().split(' — ')[0]
+      action === 'decline' && typeof values.rejection_reason === 'string'
+        ? values.rejection_reason.trim().split(' — ')[0]
         : null,
     note:
-      action === 'decline' && typeof body.rejection_reason === 'string'
-        ? body.rejection_reason.trim().includes(' — ')
-          ? body.rejection_reason.trim().split(' — ').slice(1).join(' — ')
+      action === 'decline' && typeof values.rejection_reason === 'string'
+        ? values.rejection_reason.trim().includes(' — ')
+          ? values.rejection_reason.trim().split(' — ').slice(1).join(' — ')
           : null
         : null,
   });

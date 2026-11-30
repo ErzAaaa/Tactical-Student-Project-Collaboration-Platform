@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createApplicationSchema } from '@/lib/validation';
 
 export async function GET() {
   const supabase = await createClient();
@@ -38,30 +39,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Silakan masuk terlebih dahulu.' }, { status: 401 });
   }
 
-  let body: Record<string, unknown>;
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'Body JSON tidak valid.' }, { status: 400 });
   }
-  if (
-    typeof body.project_id !== 'string' ||
-    !body.project_id ||
-    typeof body.cover_letter !== 'string' ||
-    !body.cover_letter.trim() ||
-    (body.github_repo_link !== undefined &&
-      body.github_repo_link !== null &&
-      typeof body.github_repo_link !== 'string')
-  ) {
-    return NextResponse.json(
-      { error: 'project_id dan cover_letter wajib diisi; github_repo_link harus berupa teks.' },
-      { status: 400 }
-    );
+  const parsed = createApplicationSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid application data.' }, { status: 400 });
   }
+  const values = parsed.data;
 
   const { data, error } = await supabase.rpc('create_application', {
-    role_id: body.project_id,
-    pitch: body.cover_letter.trim(),
+    role_id: values.project_id,
+    pitch: values.cover_letter,
   });
 
   if (error) {

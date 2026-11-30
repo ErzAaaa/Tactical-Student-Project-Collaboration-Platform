@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import type { ProjectStatus } from '@/types/database';
+import { createProjectSchema } from '@/lib/validation';
 
 const creatorFields =
   'id, full_name, role_title, avatar_url, github_verified, reliability_score, reliability_tier';
@@ -63,18 +64,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Silakan masuk terlebih dahulu.' }, { status: 401 });
   }
 
-  let body: Record<string, unknown>;
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'Body JSON tidak valid.' }, { status: 400 });
   }
 
-  for (const field of ['title', 'description', 'category'] as const) {
-    if (typeof body[field] !== 'string' || body[field].trim().length === 0) {
-      return NextResponse.json({ error: `Kolom ${field} wajib diisi.` }, { status: 400 });
-    }
+  const parsed = createProjectSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid project data.' }, { status: 400 });
   }
+  const values = parsed.data;
 
   const allowedFields = [
     'title',
@@ -87,7 +88,7 @@ export async function POST(request: Request) {
   ] as const;
   const projectData: Record<string, unknown> = { creator_id: user.id };
   for (const field of allowedFields) {
-    if (field in body) projectData[field] = body[field];
+    if (values[field] !== undefined) projectData[field] = values[field];
   }
 
   if (

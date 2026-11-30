@@ -1,10 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Compass,
+  Bell,
   FileCheck2,
   FolderPlus,
   Github,
@@ -28,6 +29,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isDemoMode = APP_MODE === "demo";
   const reportEmail =
     process.env.NEXT_PUBLIC_REPORT_PROBLEM_EMAIL || "support@example.com";
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+
+  useEffect(() => {
+    if (isDemoMode) return;
+    void fetch("/api/notifications")
+      .then((response) => (response.ok ? response.json() : { data: [] }))
+      .then((body: { data?: Array<{ read_at: string | null }> }) => {
+        setUnreadNotifications(
+          (body.data ?? []).filter((item) => item.read_at === null).length
+        );
+      })
+      .catch(() => setUnreadNotifications(0));
+  }, [isDemoMode]);
 
   const handleReset = async () => {
     await resetDemo();
@@ -149,6 +163,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-800">
                   Beta
                 </span>
+                <Link
+                  href="/notifications"
+                  className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700"
+                  aria-label="Notifications"
+                >
+                  <Bell className="h-4 w-4" aria-hidden="true" />
+                  {unreadNotifications > 0 ? (
+                    <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                      {unreadNotifications}
+                    </span>
+                  ) : null}
+                </Link>
                 {loadingUser ? (
                   <span className="text-xs text-slate-500">Checking session...</span>
                 ) : currentUser ? (
