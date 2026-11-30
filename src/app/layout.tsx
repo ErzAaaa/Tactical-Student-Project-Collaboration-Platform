@@ -5,7 +5,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "TeamForge — Tactical Student Project Collaboration (Demo)",
+  title: "ShowUp — Tactical Student Project Collaboration (Demo)",
   description:
     "Core flow prototype for structured student project collaboration: project posting, role-based applications with Proof-of-Work snapshots, and creator decisions.",
 };

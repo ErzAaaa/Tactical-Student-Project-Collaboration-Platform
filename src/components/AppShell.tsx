@@ -106,9 +106,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="flex items-center gap-2 text-base font-bold tracking-tight text-slate-900"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-700 text-sm font-bold text-white">
-                T
+                S
               </span>
-              <span>TeamForge</span>
+              <span>ShowUp</span>
             </Link>
 
             <nav className="flex items-center gap-1" aria-label="Main navigation">
